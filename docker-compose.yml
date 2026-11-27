@@ -1,0 +1,31 @@
+services:
+  veritasgate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: veritasgate
+    restart: unless-stopped
+    ports:
+      - "8000:8000"   # VeritasGate PEP Gateway & Admin Dashboard
+      - "9000:9000"   # Mock Upstream Microservice
+    environment:
+      - GATEWAY_HOST=0.0.0.0
+      - GATEWAY_PORT=8000
+      - UPSTREAM_HOST=0.0.0.0
+      - UPSTREAM_PORT=9000
+      - UPSTREAM_BASE_URL=http://127.0.0.1:9000
+      - DATABASE_PATH=db/veritasgate.db
+      - JWT_SECRET=veritasgate-super-secret-key-2026-production-zt
+      # Pass Gemini/LLM keys from host environment or .env file
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-gemini-2.5-flash}
+    volumes:
+      # Mount persistent SQLite WAL store
+      - ./db:/app/db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/admin/overview"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeritasGate — Zero-Trust Admin Console</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex font-sans antialiased selection:bg-indigo-600 selection:text-white">
+
+  <!-- Left Sidebar -->
+  <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0 h-screen sticky top-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white shadow-lg shadow-indigo-500/30">
+            VG
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base tracking-wider text-white">VERITASGATE</h1>
+            <p class="text-[10px] uppercase tracking-widest text-indigo-400 font-semibold">Zero-Trust + AI</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-4 space-y-1.5 text-sm">
+        <button onclick="switchTab('overview')" id="nav-overview" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Overview</span>
+        </button>
+
+        <button onclick="switchTab('incidents')" id="nav-incidents" class="tab-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <div class="flex items-center space-x-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>Incidents (AI)</span>
+          </div>
+          <span id="badge-open-incidents" class="px-2 py-0.5 text-xs rounded-full bg-red-900/60 text-red-300 font-bold hidden">0</span>
+        </button>
+
+        <button onclick="switchTab('policies')" id="nav-policies" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <span>Policies</span>
+        </button>
+
+        <button onclick="switchTab('clients')" id="nav-clients" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          <span>Clients & Keys</span>
+        </button>
+
+        <button onclick="switchTab('simulator')" id="nav-simulator" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span class="text-amber-200">Traffic Sim</span>
+        </button>
+
+        <button onclick="switchTab('audit')" id="nav-audit" class="tab-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all font-medium">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+          <span>Audit Logs</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Status Badges -->
+    <div class="p-4 border-t border-slate-800 bg-slate-900/60 text-xs space-y-2">
+      <div class="flex items-center justify-between text-slate-400">
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          PDP Engine
+        </span>
+        <span class="font-bold text-emerald-400">LIVE</span>
+      </div>
+      <div class="flex items-center justify-between text-slate-400">
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          LLM Worker
+        </span>
+        <span class="font-bold text-indigo-400">READY</span>
+      </div>
+      <div class="pt-2 text-[11px] text-slate-400 border-t border-slate-800/80">
+        Storage: <span class="text-slate-300 font-mono">SQLite WAL</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <!-- Top Header Bar -->
+    <header class="h-14 border-b border-slate-800 bg-slate-900/70 backdrop-blur px-6 flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center space-x-3 text-xs text-slate-400">
+        <span id="header-url-display" class="text-indigo-400 font-mono">/dashboard</span>
+        <span>•</span>
+        <span id="header-subtitle">Live Zero-Trust Gateway Telemetry</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="text-xs text-slate-400" id="last-updated-text">Updated: just now</span>
+        <button onclick="refreshCurrentTab()" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Tab Content Panes -->
+    <div class="p-6 space-y-6 flex-1">
+
+      <!-- ================= TAB 1: OVERVIEW ================= -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Total Requests -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Requests</div>
+            <div class="mt-2 text-3xl font-extrabold text-white" id="kpi-total-reqs">0</div>
+            <div class="mt-1 text-xs text-emerald-400 font-medium flex items-center gap-1">
+              <span>●</span> Ingress Synchronous PEP
+            </div>
+          </div>
+
+          <!-- Blocked Requests -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Blocked (401/403/429)</div>
+            <div class="mt-2 text-3xl font-extrabold text-red-400" id="kpi-blocked-reqs">0</div>
+            <div class="mt-1 text-xs text-slate-400 font-medium" id="kpi-blocked-rate">0.0% block rate</div>
+          </div>
+
+          <!-- Proxy Latency Overhead -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Mean Proxy Overhead</div>
+            <div class="mt-2 text-3xl font-extrabold text-emerald-400" id="kpi-mean-overhead">0.0 ms</div>
+            <div class="mt-1 text-xs text-slate-400 font-medium" id="kpi-p95-overhead">P95: 0.0 ms</div>
+          </div>
+
+          <!-- Open AI Incidents -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Open AI Incidents</div>
+            <div class="mt-2 text-3xl font-extrabold text-purple-400" id="kpi-open-incidents">0</div>
+            <div class="mt-1 text-xs text-amber-400 font-medium" id="kpi-critical-incidents">0 Critical</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Request Velocity Line Chart -->
+          <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="text-sm font-bold text-slate-200 mb-4 flex items-center justify-between">
+              <span>Real-Time Request Velocity (Allowed vs. Blocked)</span>
+              <span class="text-xs font-normal text-slate-400">60-second window</span>
+            </h2>
+            <div class="h-64">
+              <canvas id="velocityChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Status Distribution Breakdown -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-200 mb-4">Status Distribution</h2>
+              <div class="space-y-3.5" id="status-bars-container">
+                <!-- 200 OK -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span class="text-emerald-400">200 OK</span>
+                    <span id="cnt-status-200" class="text-slate-200">0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div id="bar-status-200" class="bg-emerald-500 h-2 rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <!-- 429 Throttled -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span class="text-amber-400">429 Throttled</span>
+                    <span id="cnt-status-429" class="text-slate-200">0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div id="bar-status-429" class="bg-amber-500 h-2 rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <!-- 403 Forbidden -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span class="text-red-400">403 Forbidden</span>
+                    <span id="cnt-status-403" class="text-slate-200">0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div id="bar-status-403" class="bg-red-500 h-2 rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <!-- 401 Unauthorized -->
+                <div>
+                  <div class="flex justify-between text-xs font-medium mb-1">
+                    <span class="text-purple-400">401 Unauth</span>
+                    <span id="cnt-status-401" class="text-slate-200">0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div id="bar-status-401" class="bg-purple-500 h-2 rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-slate-400 flex justify-between">
+              <span>Hot-Path Overhead Target:</span>
+              <span class="text-emerald-400 font-mono font-bold">&lt; 3.0 ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Policy Enforcement Stream (PEP/PDP) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-200">Live Policy Enforcement Stream (PEP/PDP)</h2>
+            <span class="text-xs text-slate-400 font-mono">Tail: 20 recent requests</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="text-slate-400 bg-slate-950/60 uppercase border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-3">Timestamp</th>
+                  <th class="py-2.5 px-3">Client ID</th>
+                  <th class="py-2.5 px-3">Method</th>
+                  <th class="py-2.5 px-3">Endpoint</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Latency</th>
+                  <th class="py-2.5 px-3">Verdict / Action</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body" class="divide-y divide-slate-800/60 text-slate-300">
+                <tr><td colspan="7" class="py-4 text-center text-slate-400">No telemetry recorded yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: INCIDENTS (AI) ================= -->
+      <section id="tab-incidents" class="space-y-6 hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white">LLM-Assisted Incident Explainability</h2>
+            <p class="text-xs text-slate-400 mt-1">Asynchronous AI root-cause analysis, Pydantic validated structured patches & human-in-the-loop governance.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="fetchIncidents()" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 transition">
+              Refresh Feed
+            </button>
+          </div>
+        </div>
+
+        <!-- Incidents Feed Container -->
+        <div id="incidents-container" class="space-y-5">
+          <div class="p-8 text-center text-slate-400 bg-slate-900 border border-slate-800 rounded-xl">
+            No incidents detected yet. Run a simulator attack scenario to trigger an AI incident!
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: POLICIES ================= -->
+      <section id="tab-policies" class="space-y-6 hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white">Active Zero-Trust Policies</h2>
+            <p class="text-xs text-slate-400 mt-1">Per-client sliding-window quotas, burst allowances, and dynamic token status.</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-400 bg-slate-950/60 uppercase font-mono border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Policy ID</th>
+                <th class="py-3 px-4">Client ID</th>
+                <th class="py-3 px-4">Client Name</th>
+                <th class="py-3 px-4">Route Pattern</th>
+                <th class="py-3 px-4">Limit / Min</th>
+                <th class="py-3 px-4">Burst</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="policies-table-body" class="divide-y divide-slate-800 text-slate-300 font-mono">
+              <!-- populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: CLIENTS & KEYS ================= -->
+      <section id="tab-clients" class="space-y-6 hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white">Registered API Clients & Credentials</h2>
+            <p class="text-xs text-slate-400 mt-1">Scoped JWT tokens and API keys with instantaneous status revocation and quarantine controls.</p>
+          </div>
+        </div>
+
+        <div id="clients-list-container" class="grid grid-cols-1 gap-4">
+          <!-- populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ================= TAB 5: TRAFFIC SIM ================= -->
+      <section id="tab-simulator" class="space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold text-white">Live Zero-Trust Attack & Traffic Simulator</h2>
+          <p class="text-xs text-slate-400 mt-1">Generate deterministic traffic profiles to demonstrate real-time PEP enforcement and asynchronous LLM incident triage.</p>
+        </div>
+
+        <!-- 4 Scenario Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 1. Normal Traffic -->
+          <div class="bg-slate-900 border border-slate-800 hover:border-emerald-500/50 transition rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-emerald-400 text-base">1. Normal User Traffic</h3>
+                <span class="text-xs px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">BENIGN</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">15 req/sec • Valid JWT • hits /v1/orders and /v1/users within configured quotas.</p>
+            </div>
+            <div class="mt-4">
+              <button onclick="runSim('normal')" id="btn-sim-normal" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition shadow-lg shadow-emerald-900/30">
+                Run Normal Traffic
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. BOLA Enumeration -->
+          <div class="bg-slate-900 border border-slate-800 hover:border-red-500/50 transition rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-red-400 text-base">2. BOLA ID Enumeration</h3>
+                <span class="text-xs px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-800">ATTACK</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">tok_client_04 sends 70 sequential /v1/invoices/{1001..1070} calls, triggering 403/404 ratio spike & AI incident.</p>
+            </div>
+            <div class="mt-4">
+              <button onclick="runSim('bola')" id="btn-sim-bola" class="w-full py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold transition shadow-lg shadow-red-900/30">
+                Launch Attack ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Volumetric Scraper -->
+          <div class="bg-slate-900 border border-slate-800 hover:border-amber-500/50 transition rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-amber-400 text-base">3. Volumetric Scraper</h3>
+                <span class="text-xs px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">ATTACK</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">tok_mobile_09 bursts /v1/products beyond 60 req/min, triggering 429 rate limit spike and quota reduction diff.</p>
+            </div>
+            <div class="mt-4">
+              <button onclick="runSim('scraper')" id="btn-sim-scraper" class="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition shadow-lg shadow-amber-900/30">
+                Launch Attack ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Credential Stuffing -->
+          <div class="bg-slate-900 border border-slate-800 hover:border-purple-500/50 transition rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-purple-400 text-base">4. Credential Stuffing</h3>
+                <span class="text-xs px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">ATTACK</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Forged and tampered API keys hit /v1/orders repeatedly, triggering 401 unauthorized spike & token quarantine diff.</p>
+            </div>
+            <div class="mt-4">
+              <button onclick="runSim('credential_stuffing')" id="btn-sim-cred" class="w-full py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold transition shadow-lg shadow-purple-900/30">
+                Launch Attack ▶
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulator Terminal Stream -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Simulator Output Stream
+            </h3>
+            <button onclick="clearSimLogs()" class="text-xs text-slate-400 hover:text-slate-200">Clear</button>
+          </div>
+          <div id="sim-terminal" class="bg-slate-950 border border-slate-800 rounded-lg p-4 font-mono text-xs text-emerald-400 h-64 overflow-y-auto space-y-1">
+            <div class="text-slate-400">[READY] Click any scenario above to execute simulated API traffic...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 6: AUDIT LOGS ================= -->
+      <section id="tab-audit" class="space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold text-white">Policy Change Audit Trail (Human-in-the-Loop)</h2>
+          <p class="text-xs text-slate-400 mt-1">Immutable record of every AI policy recommendation approved or reverted by security administrators.</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="text-slate-400 bg-slate-950/60 uppercase border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Audit ID</th>
+                <th class="py-3 px-4">Applied At</th>
+                <th class="py-3 px-4">Admin User</th>
+                <th class="py-3 px-4">Incident ID</th>
+                <th class="py-3 px-4">Target Route</th>
+                <th class="py-3 px-4">Previous Rule</th>
+                <th class="py-3 px-4">New Rule</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body" class="divide-y divide-slate-800 text-slate-300">
+              <!-- populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Edit Policy Modal -->
+  <div id="edit-policy-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold text-white" id="modal-policy-title">Edit Policy</h3>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Rate Limit Per Minute</label>
+        <input type="number" id="modal-policy-limit" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Burst Threshold</label>
+        <input type="number" id="modal-policy-burst" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="closePolicyModal()" class="px-4 py-2 text-xs bg-slate-800 hover:bg-slate-700 rounded text-slate-300">Cancel</button>
+        <button onclick="savePolicyModal()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-500 rounded text-white font-bold">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Application Logic -->
+  <script>
+    let activeTab = 'overview';
+    let velocityChart = null;
+    let editingPolicyId = null;
+
+    // Initialize Chart.js
+    function initChart() {
+      const ctx = document.getElementById('velocityChart').getContext('2d');
+      const labels = Array.from({length: 12}, (_, i) => `${(11 - i) * 5}s ago`);
+      velocityChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Allowed (200 OK)',
+              data: [12, 18, 15, 20, 24, 22, 19, 21, 25, 20, 22, 24],
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              tension: 0.3,
+              fill: true,
+              borderWidth: 2,
+            },
+            {
+              label: 'Blocked (401/403/429)',
+              data: [0, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1],
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              tension: 0.3,
+              fill: true,
+              borderWidth: 2,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#94a3b8', font: { size: 11 } }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#1e293b' },
+              ticks: { color: '#64748b', font: { size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#1e293b' },
+              ticks: { color: '#64748b', font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('section[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-500/20');
+        btn.classList.add('text-slate-300');
+      });
+
+      const targetTab = document.getElementById(`tab-overview` === `tab-${tabId}` ? 'tab-overview' : `tab-${tabId}`);
+      if (targetTab) targetTab.classList.remove('hidden');
+
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-500/20');
+        activeBtn.classList.remove('text-slate-300');
+      }
+
+      const titles = {
+        overview: 'Live Zero-Trust Gateway Telemetry',
+        incidents: 'AI Incident Explainability & Threat Triage',
+        policies: 'Active Zero-Trust Policies',
+        clients: 'Registered Clients & Scoped Tokens',
+        simulator: 'Interactive Traffic & Attack Simulator',
+        audit: 'Policy Change Audit Trail'
+      };
+      document.getElementById('header-subtitle').textContent = titles[tabId] || 'Zero-Trust Gateway';
+      refreshCurrentTab();
+    }
+
+    function refreshCurrentTab() {
+      document.getElementById('last-updated-text').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+      if (activeTab === 'overview') fetchOverview();
+      else if (activeTab === 'incidents') fetchIncidents();
+      else if (activeTab === 'policies') fetchPolicies();
+      else if (activeTab === 'clients') fetchClients();
+      else if (activeTab === 'simulator') fetchSimLogs();
+      else if (activeTab === 'audit') fetchAuditLogs();
+    }
+
+    // --- Overview API Fetch ---
+    async function fetchOverview() {
+      try {
+        const res = await fetch('/api/admin/overview');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('kpi-total-reqs').textContent = data.total_requests.toLocaleString();
+        document.getElementById('kpi-blocked-reqs').textContent = data.blocked_requests.toLocaleString();
+        document.getElementById('kpi-blocked-rate').textContent = `${data.blocked_rate}% block rate`;
+        document.getElementById('kpi-mean-overhead').textContent = `${data.mean_proxy_overhead_ms} ms`;
+        document.getElementById('kpi-p95-overhead').textContent = `P95: ${data.p95_overhead_ms} ms`;
+        document.getElementById('kpi-open-incidents').textContent = data.open_incidents;
+        document.getElementById('kpi-critical-incidents').textContent = `${data.critical_incidents} Critical`;
+
+        const badge = document.getElementById('badge-open-incidents');
+        if (data.open_incidents > 0) {
+          badge.textContent = data.open_incidents;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        // Status bars
+        const dist = data.status_distribution || {};
+        const total = Math.max(1, data.total_requests);
+
+        const updateBar = (code, val) => {
+          document.getElementById(`cnt-status-${code}`).textContent = val.toLocaleString();
+          const pct = Math.min(100, (val / total) * 100);
+          document.getElementById(`bar-status-${code}`).style.width = `${pct}%`;
+        };
+        updateBar('200', dist['200'] || 0);
+        updateBar('429', dist['429'] || 0);
+        updateBar('403', dist['403'] || 0);
+        updateBar('401', dist['401'] || 0);
+
+        // Chart Update
+        if (velocityChart) {
+          const allowed = dist['200'] || 0;
+          const blocked = (dist['401'] || 0) + (dist['403'] || 0) + (dist['429'] || 0);
+          const dAllowed = velocityChart.data.datasets[0].data;
+          const dBlocked = velocityChart.data.datasets[1].data;
+          dAllowed.shift();
+          dAllowed.push(Math.round(allowed * 0.1) + Math.floor(Math.random() * 5));
+          dBlocked.shift();
+          dBlocked.push(Math.round(blocked * 0.1) + (blocked > 0 ? Math.floor(Math.random() * 3) : 0));
+          velocityChart.update('none');
+        }
+
+        // Recent Logs Table
+        const tbody = document.getElementById('logs-table-body');
+        if (data.recent_logs && data.recent_logs.length > 0) {
+          tbody.innerHTML = data.recent_logs.map(log => {
+            const isDeny = [401, 403, 429].includes(log.status_code);
+            const statusClass = log.status_code === 200 ? 'text-emerald-400' :
+                               (log.status_code === 429 ? 'text-amber-400' : 'text-red-400');
+            const verdict = log.status_code === 200 ? '<span class="text-emerald-400 font-semibold">ALLOW (JWT OK)</span>' :
+                            (log.status_code === 429 ? '<span class="text-amber-400 font-semibold">THROTTLE (Rate Limit)</span>' :
+                            (log.status_code === 401 ? '<span class="text-purple-400 font-semibold">DENY (Invalid Token)</span>' :
+                            '<span class="text-red-400 font-semibold">DENY (Scope Violation)</span>'));
+
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-2 px-3 text-slate-400">${log.timestamp.split('T')[1] || log.timestamp}</td>
+                <td class="py-2 px-3 text-indigo-300">${log.client_id}</td>
+                <td class="py-2 px-3 font-bold">${log.http_method}</td>
+                <td class="py-2 px-3 text-slate-200">${log.endpoint}</td>
+                <td class="py-2 px-3 font-bold ${statusClass}">${log.status_code}</td>
+                <td class="py-2 px-3 text-slate-400">${log.latency_ms} ms</td>
+                <td class="py-2 px-3">${verdict}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      } catch (e) {
+        console.error("fetchOverview error:", e);
+      }
+    }
+
+    // --- Incidents API Fetch ---
+    async function fetchIncidents() {
+      try {
+        const res = await fetch('/api/admin/incidents');
+        if (!res.ok) return;
+        const incidents = await res.json();
+        const container = document.getElementById('incidents-container');
+
+        if (incidents.length === 0) {
+          container.innerHTML = `
+            <div class="p-8 text-center text-slate-400 bg-slate-900 border border-slate-800 rounded-xl">
+              No incidents recorded yet. Launch an attack in the <b>Traffic Sim</b> tab to trigger one!
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = incidents.map(inc => {
+          const rec = inc.recommended_policy || {};
+          const isApplied = inc.status === 'APPLIED';
+          const isDismissed = inc.status === 'DISMISSED';
+
+          const sevBadge = inc.severity === 'CRITICAL' ? 'bg-red-800 text-white' :
+                          (inc.severity === 'HIGH' ? 'bg-orange-800 text-white' : 'bg-amber-800 text-white');
+
+          return `
+            <div class="rounded-xl bg-slate-900 border border-purple-900/60 p-5 shadow-lg space-y-4">
+              <!-- Header -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                  <h3 class="text-base font-bold text-purple-300">Incident #${inc.incident_id} — LLM Root-Cause Analysis</h3>
+                  <span class="px-2.5 py-0.5 rounded text-xs font-bold ${sevBadge}">${inc.severity} (${inc.confidence})</span>
+                </div>
+                <div class="text-xs">
+                  ${isApplied ? '<span class="text-emerald-400 font-bold">STATUS: POLICY APPLIED ✓</span>' :
+                    (isDismissed ? '<span class="text-slate-400 font-bold">STATUS: DISMISSED</span>' :
+                    '<span class="text-amber-400 font-bold animate-pulse">STATUS: OPEN (ACTION REQUIRED)</span>')}
+                </div>
+              </div>
+
+              <!-- Main Grid: Analysis & Patch -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Left: AI Explanation -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 text-xs space-y-2">
+                  <div class="text-slate-400 font-semibold uppercase tracking-wider text-[11px]">AI Security Analyst Explanation (Structured)</div>
+                  <div class="text-slate-300"><span class="text-slate-400">Threat Class:</span> <b class="text-purple-300">${inc.threat_type}</b></div>
+                  <div class="text-slate-300"><span class="text-slate-400">Client ID:</span> <b class="text-indigo-300 font-mono">${inc.client_id}</b> (${inc.client_name || 'Client'})</div>
+                  <div class="text-slate-300"><span class="text-slate-400">Trigger:</span> <span class="font-mono text-amber-300">${inc.trigger_reason}</span></div>
+                  <p class="text-slate-200 mt-2 leading-relaxed bg-slate-900/70 p-2.5 rounded border border-slate-800">
+                    ${inc.llm_explanation}
+                  </p>
+                </div>
+
+                <!-- Right: Recommended Policy Patch -->
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 text-xs flex flex-col justify-between">
+                  <div class="space-y-2">
+                    <div class="text-slate-400 font-semibold uppercase tracking-wider text-[11px]">Recommended Policy Patch</div>
+                    <pre class="bg-slate-900 p-3 rounded font-mono text-xs text-amber-300 border border-slate-800 whitespace-pre-wrap leading-relaxed">Target: ${inc.client_id}
+Route:  ${rec.route_pattern || '/v1/*'}
+Action: ${rec.action}
+${rec.new_limit_per_min ? `Rate Limit: drop to ${rec.new_limit_per_min} req/min\n` : ''}TTL:    ${rec.ttl_sec || 900} seconds</pre>
+                  </div>
+
+                  <!-- Action Buttons -->
+                  ${!isApplied && !isDismissed ? `
+                    <div class="flex gap-3 mt-4">
+                      <button onclick="applyPolicy('${inc.incident_id}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-semibold text-xs transition shadow-md shadow-emerald-900/40">
+                        Apply Recommended Policy
+                      </button>
+                      <button onclick="dismissIncident('${inc.incident_id}')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded font-semibold text-xs transition">
+                        Dismiss
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Pydantic JSON Artifact -->
+              <details class="text-xs border-t border-slate-800 pt-3">
+                <summary class="cursor-pointer text-slate-400 hover:text-indigo-300 font-mono">
+                  Validated Pydantic JSON Artifact (LLM API Response — Async, 0 ms Client Impact)
+                </summary>
+                <pre class="bg-slate-950 p-3 mt-2 rounded border border-slate-800 text-indigo-300 font-mono text-xs overflow-x-auto">${JSON.stringify({
+                  incident_id: inc.incident_id,
+                  threat_type: inc.threat_type,
+                  severity: inc.severity,
+                  confidence: inc.confidence,
+                  explanation: inc.llm_explanation,
+                  recommended_policy: inc.recommended_policy
+                }, null, 2)}</pre>
+              </details>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("fetchIncidents error:", e);
+      }
+    }
+
+    async function applyPolicy(incidentId) {
+      if (!confirm(`Apply policy diff from ${incidentId} live to PDP?`)) return;
+      const res = await fetch(`/api/admin/incidents/${incidentId}/apply`, { method: 'POST' });
+      if (res.ok) {
+        alert(`Policy patch from ${incidentId} applied live to PDP!`);
+        fetchIncidents();
+      } else {
+        const err = await res.json();
+        alert(`Error: ${err.detail || 'Failed to apply policy'}`);
+      }
+    }
+
+    async function dismissIncident(incidentId) {
+      const res = await fetch(`/api/admin/incidents/${incidentId}/dismiss`, { method: 'POST' });
+      if (res.ok) fetchIncidents();
+    }
+
+    // --- Policies API Fetch ---
+    async function fetchPolicies() {
+      try {
+        const res = await fetch('/api/admin/policies');
+        if (!res.ok) return;
+        const policies = await res.json();
+        const tbody = document.getElementById('policies-table-body');
+
+        tbody.innerHTML = policies.map(p => {
+          const isQuarantined = p.client_status === 'QUARANTINE';
+          const statusBadge = isQuarantined ? '<span class="text-red-400 font-bold">QUARANTINED</span>' :
+                             (p.client_status === 'ACTIVE' ? '<span class="text-emerald-400 font-bold">ACTIVE</span>' : '<span class="text-slate-400">REVOKED</span>');
+
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-3 px-4 text-slate-400">#${p.policy_id}</td>
+              <td class="py-3 px-4 text-indigo-300 font-bold">${p.client_id}</td>
+              <td class="py-3 px-4 font-sans text-slate-200">${p.client_name}</td>
+              <td class="py-3 px-4 text-amber-300">${p.route_pattern}</td>
+              <td class="py-3 px-4 font-bold">${p.rate_limit_per_min} / min</td>
+              <td class="py-3 px-4 text-slate-400">${p.burst_threshold}</td>
+              <td class="py-3 px-4">${statusBadge}</td>
+              <td class="py-3 px-4 text-right space-x-2">
+                <button onclick="openPolicyModal(${p.policy_id}, ${p.rate_limit_per_min}, ${p.burst_threshold})" class="text-indigo-400 hover:text-indigo-300 underline">Edit</button>
+                <button onclick="toggleClientQuarantine('${p.client_id}', '${isQuarantined ? 'ACTIVE' : 'QUARANTINE'}')" class="${isQuarantined ? 'text-emerald-400 hover:text-emerald-300' : 'text-red-400 hover:text-red-300'} underline">
+                  ${isQuarantined ? 'Activate' : 'Quarantine'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("fetchPolicies error:", e);
+      }
+    }
+
+    function openPolicyModal(id, limit, burst) {
+      editingPolicyId = id;
+      document.getElementById('modal-policy-title').textContent = `Edit Policy #${id}`;
+      document.getElementById('modal-policy-limit').value = limit;
+      document.getElementById('modal-policy-burst').value = burst;
+      document.getElementById('edit-policy-modal').classList.remove('hidden');
+    }
+
+    function closePolicyModal() {
+      document.getElementById('edit-policy-modal').classList.add('hidden');
+    }
+
+    async function savePolicyModal() {
+      const limit = parseInt(document.getElementById('modal-policy-limit').value);
+      const burst = parseInt(document.getElementById('modal-policy-burst').value);
+      if (!editingPolicyId || isNaN(limit)) return;
+
+      const res = await fetch(`/api/admin/policies/${editingPolicyId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rate_limit_per_min: limit, burst_threshold: burst })
+      });
+      if (res.ok) {
+        closePolicyModal();
+        fetchPolicies();
+      }
+    }
+
+    // --- Clients API Fetch ---
+    async function fetchClients() {
+      try {
+        const res = await fetch('/api/admin/clients');
+        if (!res.ok) return;
+        const clients = await res.json();
+        const container = document.getElementById('clients-list-container');
+
+        container.innerHTML = clients.map(c => {
+          const isQuarantined = c.status === 'QUARANTINE';
+          const statusClass = c.status === 'ACTIVE' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' :
+                             (c.status === 'QUARANTINE' ? 'bg-red-950 text-red-300 border-red-800' : 'bg-slate-800 text-slate-400 border-slate-700');
+
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <span class="font-mono text-indigo-300">${c.client_id}</span>
+                    <span>— ${c.name}</span>
+                  </h3>
+                  <div class="text-xs text-slate-400 mt-0.5">
+                    Scopes: <span class="font-mono text-slate-300">${JSON.stringify(c.allowed_scopes)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded text-xs font-bold border ${statusClass}">${c.status}</span>
+                  <button onclick="toggleClientQuarantine('${c.client_id}', '${isQuarantined ? 'ACTIVE' : 'QUARANTINE'}')" class="px-3 py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                    ${isQuarantined ? 'Activate Token' : 'Quarantine Token'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tokens Box -->
+              <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono space-y-1.5">
+                <div class="flex items-center justify-between text-slate-400">
+                  <span class="truncate pr-2">Bearer JWT: <span class="text-indigo-400">${c.test_jwt || 'N/A'}</span></span>
+                  ${c.test_jwt ? `<button onclick="navigator.clipboard.writeText('${c.test_jwt}'); alert('JWT copied!')" class="text-indigo-400 hover:text-indigo-300 shrink-0 font-sans">Copy JWT</button>` : ''}
+                </div>
+                <div class="flex items-center justify-between text-slate-400">
+                  <span>API Key: <span class="text-amber-400">${c.api_key || 'N/A'}</span></span>
+                  ${c.api_key ? `<button onclick="navigator.clipboard.writeText('${c.api_key}'); alert('API Key copied!')" class="text-amber-400 hover:text-amber-300 shrink-0 font-sans">Copy Key</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("fetchClients error:", e);
+      }
+    }
+
+    async function toggleClientQuarantine(clientId, newStatus) {
+      const res = await fetch(`/api/admin/clients/${clientId}/status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      if (res.ok) {
+        fetchClients();
+        fetchPolicies();
+      }
+    }
+
+    // --- Simulator API Fetch ---
+    async function runSim(scenario) {
+      const res = await fetch('/api/admin/simulator/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: scenario })
+      });
+      if (res.ok) {
+        pollSimLogs();
+      }
+    }
+
+    async function fetchSimLogs() {
+      try {
+        const res = await fetch('/api/admin/simulator/logs');
+        if (!res.ok) return;
+        const data = await res.json();
+        const term = document.getElementById('sim-terminal');
+        if (data.logs && data.logs.length > 0) {
+          term.innerHTML = data.logs.map(line => `<div>${line}</div>`).join('');
+          term.scrollTop = term.scrollHeight;
+        }
+      } catch (e) {
+        console.error("fetchSimLogs error:", e);
+      }
+    }
+
+    function pollSimLogs() {
+      let count = 0;
+      const interval = setInterval(async () => {
+        count++;
+        await fetchSimLogs();
+        if (count > 20) clearInterval(interval);
+      }, 500);
+    }
+
+    function clearSimLogs() {
+      document.getElementById('sim-terminal').innerHTML = '<div class="text-slate-400">[CLEARED] Ready for next simulation.</div>';
+    }
+
+    // --- Audit Logs API Fetch ---
+    async function fetchAuditLogs() {
+      try {
+        const res = await fetch('/api/admin/audit-logs');
+        if (!res.ok) return;
+        const logs = await res.json();
+        const tbody = document.getElementById('audit-table-body');
+
+        if (logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">No policy mutations recorded in audit log yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = logs.map(l => {
+          const prevStr = JSON.stringify(l.prev_rule);
+          const newStr = JSON.stringify(l.new_rule);
+
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-3 px-4 text-slate-400">#${l.audit_id}</td>
+              <td class="py-3 px-4 text-slate-400">${l.applied_at}</td>
+              <td class="py-3 px-4 text-indigo-300 font-bold">${l.admin_user}</td>
+              <td class="py-3 px-4 text-purple-300 font-bold">${l.incident_id || 'N/A'}</td>
+              <td class="py-3 px-4 text-amber-300">${l.route_pattern || '/v1/*'}</td>
+              <td class="py-3 px-4 text-slate-400 truncate max-w-xs" title="${prevStr}">${prevStr}</td>
+              <td class="py-3 px-4 text-emerald-300 truncate max-w-xs" title="${newStr}">${newStr}</td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="revertPolicy(${l.audit_id})" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 rounded border border-slate-700">
+                  Revert Policy
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("fetchAuditLogs error:", e);
+      }
+    }
+
+    async function revertPolicy(auditId) {
+      if (!confirm(`Revert policy mutation #${auditId}?`)) return;
+      const res = await fetch(`/api/admin/audit-logs/${auditId}/revert`, { method: 'POST' });
+      if (res.ok) {
+        alert(`Audit change #${auditId} reverted cleanly!`);
+        fetchAuditLogs();
+        fetchPolicies();
+      } else {
+        alert("Failed to revert policy");
+      }
+    }
+
+    // Auto-refresh interval
+    window.onload = () => {
+      const urlDisp = document.getElementById('header-url-display');
+      if (urlDisp) urlDisp.textContent = window.location.origin + '/dashboard';
+      initChart();
+      switchTab('overview');
+      setInterval(() => {
+        refreshCurrentTab();
+      }, 3000);
+    };
+  </script>
+</body>
+</html>

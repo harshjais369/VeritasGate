@@ -1,0 +1,39 @@
+# Git
+.git
+.gitignore
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Test caches & coverage
+.pytest_cache/
+.coverage
+.cache
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Local SQLite databases (mounted via volume instead)
+db/*.db
+db/*.db-shm
+db/*.db-wal
+*.db
+*.db-shm
+*.db-wal
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
