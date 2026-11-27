@@ -28,7 +28,6 @@ COPY simulator/ /app/simulator/
 COPY upstream/ /app/upstream/
 COPY dashboard/ /app/dashboard/
 COPY run.py /app/run.py
-COPY .env.example /app/.env.example
 
 # Create dedicated directory for SQLite WAL persistence
 RUN mkdir -p /app/db
